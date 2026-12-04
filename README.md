@@ -18,5 +18,3 @@ Custom domain: Cloudflare dashboard > Workers & Pages > typd > Settings > Domain
 
 Redeploy after any edit with `npm run deploy`. Durable Objects with SQLite storage work on the Workers Free plan.
 =======
-typd -  A virtual notepad accessible accross devices using Unique ID and Password that is real-time collaborative.
->>>>>>> 211643f2256434d5d0c8b60e67976946e9a74f07
