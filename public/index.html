@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>typd</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fff3a3'/%3E%3Cpath d='M9 4v24' stroke='%23d8483f' stroke-width='2'/%3E%3Cpath d='M13 11h12M13 17h12M13 23h8' stroke='%232447c8' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--desk:#d7dde3;--paper:#fff6b8;--ink:#1b2733;--soft:#5b6773;--rule:rgba(36,71,200,.2);--margin:#d8483f;--blue:#2447c8;
+--serif:"Fraunces",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{color:var(--ink);background-color:var(--paper);background-image:linear-gradient(90deg,transparent 54px,var(--margin) 54px 55px,transparent 55px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);background-position:0 6px;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.sheet{padding:36px 24px 36px 76px;line-height:32px}
+.sheet>*{max-width:520px}
+@media(max-width:560px){body{background-image:linear-gradient(90deg,transparent 46px,var(--margin) 46px 47px,transparent 47px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}.sheet{padding:28px 20px 28px 68px}}
+h1{font:600 44px/64px var(--serif);margin:0;letter-spacing:-.01em}
+h2{font:600 28px/64px var(--serif);margin:0}
+p{margin:0}.sub{color:var(--soft)}
+label{display:block;font-weight:600}
+.row{display:flex;gap:8px;align-items:center}
+input[type=text],input[type=password]{width:100%;height:40px;padding:0 10px;border:1.5px solid var(--ink);border-radius:3px;background:#fffdf0;font-family:var(--mono);font-size:17px}
+#cid,#oid{text-transform:lowercase;letter-spacing:.14em}
+.btn{height:40px;padding:0 18px;border:1.5px solid var(--ink);border-radius:3px;background:transparent;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:#1b27331a}
+.btn.pri{background:var(--ink);color:#fff6b8}.btn.pri:hover{background:#2f4152}
+.btn.sm{height:32px;padding:0 12px;font-size:14px}
+.stack{display:flex;flex-direction:column;gap:0}
+.stack .btn{margin-top:8px;text-align:left}
+.dice{width:40px;padding:0;display:grid;place-items:center;flex:none}
+.dice svg{width:22px;height:22px;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+.dice.roll svg{transform:rotate(360deg) scale(1.1)}
+.note{min-height:32px;color:var(--soft);font-size:14px}
+.note.err{color:#b3261e;font-weight:600}
+.back{background:none;border:0;padding:0;color:var(--soft);cursor:pointer;text-decoration:underline;line-height:32px}
+
+#pad{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--desk)}
+#pad:not([hidden]){display:flex}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;background:var(--ink);color:#fff6b8}
+.bar .id{font:500 18px var(--mono);letter-spacing:.14em;margin-right:auto}
+.bar .st{font-size:13px;display:flex;align-items:center;gap:6px;opacity:.9}
+.dot{width:8px;height:8px;border-radius:50%;background:#e8b923}.live .dot{background:#4ade80}
+.bar .btn{border-color:#fff6b8;color:#fff6b8}.bar .btn:hover{background:#fff6b822}
+#ta{flex:1;width:100%;border:0;resize:none;margin:0;padding:6px 20px 40vh 76px;outline:0;background-color:var(--paper);color:var(--ink);
+ font:16px/32px var(--mono);tab-size:4;
+ background-image:linear-gradient(90deg,transparent 54px,var(--margin) 54px 55px,transparent 55px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);
+ background-attachment:local;background-position:0 6px}
+@media(max-width:560px){#ta{padding-left:62px;background-image:linear-gradient(90deg,transparent 40px,var(--margin) 40px 41px,transparent 41px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}}
+dialog{border:2px solid var(--ink);border-radius:4px;background:var(--paper);color:var(--ink);padding:16px 24px 20px;width:calc(100% - 32px);max-width:440px;line-height:28px}
+dialog::backdrop{background:#1b273388}
+dialog h2{font-size:24px;line-height:48px}
+.btn.danger{background:#b3261e;border-color:#b3261e;color:#fff}.btn.danger:hover{background:#8f1d17}
+#dup{margin-bottom:4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff6b8;padding:8px 16px;border-radius:3px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="home" class="sheet">
+  <h1>typd</h1>
+  <p class="sub">Type on one device, see it on every other. Pads open with a short ID, and a password if you want one.</p>
+  <p class="note err" id="fileWarn" hidden></p>
+  <div class="stack" style="margin-top:32px">
+    <button class="btn pri" data-go="create">Create a pad</button>
+    <button class="btn" data-go="open">Open an existing pad</button>
+  </div>
+</main>
+
+<main id="create" class="sheet" hidden>
+  <h2>Create a pad</h2>
+  <form id="createForm" autocomplete="off">
+    <label for="cid">Pad ID</label>
+    <div class="row">
+      <input id="cid" type="text" maxlength="6" spellcheck="false" autocapitalize="off" placeholder="3–6 letters or numbers" aria-describedby="cmsg">
+      <button type="button" class="btn dice" id="dice" title="Pick a random ID" aria-label="Pick a random ID">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <label for="cpw">Password <span class="sub" style="font-weight:400">(optional)</span></label>
+    <input id="cpw" type="password" maxlength="100" autocomplete="new-password">
+    <p class="note" id="cmsg" role="status"></p>
+    <div id="dup" hidden><button type="button" class="btn sm" id="dupBtn">Open this pad</button></div>
+    <div class="row"><button class="btn pri" type="submit">Create pad</button><button type="button" class="back" data-go="home">Back</button></div>
+  </form>
+</main>
+
+<main id="open" class="sheet" hidden>
+  <h2>Open a pad</h2>
+  <form id="openForm" autocomplete="off">
+    <label for="oid">Pad ID</label>
+    <input id="oid" type="text" maxlength="6" spellcheck="false" autocapitalize="off" placeholder="e.g. a1b2c3">
+    <div id="pwRow" hidden>
+      <label for="opw">Password</label>
+      <input id="opw" type="password" maxlength="100" autocomplete="current-password">
+    </div>
+    <p class="note" id="omsg" role="status"></p>
+    <div class="row"><button class="btn pri" type="submit" id="obtn">Continue</button><button type="button" class="back" data-go="home">Back</button></div>
+  </form>
+</main>
+
+<section id="pad" hidden>
+  <header class="bar">
+    <span class="id" id="padId"></span>
+    <span class="st" id="st"><i class="dot"></i><span id="stTxt">Connecting…</span></span>
+    <button class="btn sm" id="share">Copy link</button>
+    <button class="btn sm" id="txt">Export .txt</button>
+    <button class="btn sm" id="docx">Export .docx</button>
+    <button class="btn sm" id="leave">Close pad</button>
+    <button class="btn sm" id="delBtn">Delete pad</button>
+  </header>
+  <textarea id="ta" spellcheck="false" maxlength="200000" aria-label="Pad text" readonly></textarea>
+</section>
+<dialog id="del">
+  <form id="delForm" autocomplete="off">
+    <h2>Delete this pad?</h2>
+    <p id="delText"></p>
+    <input id="delIn" type="text" maxlength="100" spellcheck="false" autocapitalize="off">
+    <p class="note" id="delMsg" role="status"></p>
+    <div class="row"><button class="btn danger" type="submit">Delete pad</button><button type="button" class="back" id="delNo">Cancel</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s), ta = $('#ta');
+const S = { protected: false, id: '', ws: null, ready: false, text: '', v: 0, inflight: null, retry: 0 };
+const clean = s => s.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+const api = async (p, o) => { try { const r = await fetch('/api/' + p, o); return [r.status, await r.json().catch(() => ({}))]; } catch { return [0, {}]; } };
+const OFFLINE = 'Cannot reach the typd server. Open typd from its web address (http://localhost:8787 when running locally), not by double-clicking the HTML file.';
+const show = v => { for (const x of ['home', 'create', 'open', 'pad']) $('#' + x).hidden = x !== v; };
+const note = (id, t, err) => { const n = $(id); n.textContent = t || ''; n.classList.toggle('err', !!err); };
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); };
+
+/* ---------- text sync helpers (UTF-16 indexes, same rules as the server) ---------- */
+const splice = (t, o) => t.slice(0, o.p) + o.s + t.slice(o.p + o.d);
+function xf(a, b) {
+  const be = b.p + b.d, bl = b.s.length;
+  const ms = x => (x < b.p || (x === b.p && !(b.d === 0 && a.d > 0))) ? x : x >= be ? x - b.d + bl : b.p + bl;
+  const me = x => x <= b.p ? x : x >= be ? x - b.d + bl : b.p;
+  const p = ms(a.p);
+  return { p, d: Math.max(0, me(a.p + a.d) - p), s: a.s };
+}
+function diff(a, b) {
+  const m = Math.min(a.length, b.length);
+  let i = 0; while (i < m && a[i] === b[i]) i++;
+  const hi = a.charCodeAt(i - 1); if (i && hi >= 0xD800 && hi < 0xDC00) i--;
+  let j = 0; while (j < m - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const lo = a.charCodeAt(a.length - j); if (j && lo >= 0xDC00 && lo < 0xE000) j--;
+  return { p: i, d: a.length - i - j, s: b.slice(i, b.length - j) };
+}
+function setValue(next) {
+  const prev = ta.value, d = diff(prev, next), st = ta.scrollTop;
+  const map = x => x <= d.p ? x : x >= d.p + d.d ? x - d.d + d.s.length : d.p + d.s.length;
+  const a = map(ta.selectionStart), b = map(ta.selectionEnd);
+  ta.value = next; ta.setSelectionRange(a, b); ta.scrollTop = st;
+}
+function flush() {
+  if (S.inflight || !S.ready || ta.value === S.text) return;
+  S.inflight = diff(S.text, ta.value);
+  S.ws.send(JSON.stringify({ t: 'op', v: S.v, op: S.inflight }));
+}
+ta.addEventListener('input', flush);
+
+function onMsg(m, ws) {
+  if (m.t === 'joined' || m.t === 'resync') {
+    S.ready = true; S.text = m.text; S.v = m.v; S.inflight = null;
+    if (ta.value !== m.text) setValue(m.text);
+    ta.readOnly = false; setStatus(true);
+    if (m.t === 'joined') { show('pad'); $('#padId').textContent = S.id; document.title = S.id + ' · typd'; ta.focus(); users(m.n); }
+  } else if (m.t === 'op') {
+    const old = S.text, local = ta.value;
+    S.text = splice(old, m.op); S.v = m.v;
+    let next = S.text;
+    if (local !== old) next = splice(S.text, xf(diff(old, local), m.op));
+    if (next !== local) setValue(next);
+  } else if (m.t === 'ack') {
+    S.text = splice(S.text, m.op); S.v = m.v; S.inflight = null; flush();
+  } else if (m.t === 'deleted') {
+    S.ws = null; ws.close(); sessionStorage.removeItem('pw:' + S.id);
+    const id = S.id; nav('/'); toast(`Pad "${id}" was deleted`);
+  } else if (m.t === 'users') users(m.n);
+  else if (m.t === 'err') {
+    S.ws = null; ws.close();
+    if (m.code === 'password') sessionStorage.removeItem('pw:' + S.id);
+    openForm(S.id, m.code === 'locked' ? 'Too many wrong passwords. Try again in 30 seconds.' : m.code === 'missing' ? 'No pad with this ID.' : 'Wrong password.', true, m.code !== 'missing');
+  }
+}
+const users = n => { $('#stTxt').dataset.n = n; setStatus(S.ready); };
+function setStatus(on) {
+  $('#st').classList.toggle('live', on);
+  const n = +$('#stTxt').dataset.n || 1;
+  $('#stTxt').textContent = on ? (n > 1 ? `Live · ${n} people here` : 'Live · just you') : 'Reconnecting…';
+}
+
+/* ---------- connection ---------- */
+function connect(pw) {
+  const ws = S.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws/${S.id}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', password: pw }));
+  ws.onmessage = e => onMsg(JSON.parse(e.data), ws);
+  ws.onclose = () => {
+    if (S.ws !== ws) return;
+    S.ready = false; ta.readOnly = true; setStatus(false);
+    S.retry = setTimeout(() => connect(pw), 1500);
+  };
+}
+function drop() {
+  clearTimeout(S.retry); S.ready = false;
+  if (S.ws) { const w = S.ws; S.ws = null; w.close(); }
+}
+
+/* ---------- routing ---------- */
+const nav = p => { try { history.pushState(0, '', p); } catch {} route(); };
+function route() {
+  drop(); if ($('#del').open) $('#del').close();
+  const m = location.pathname.match(/^\/p\/([a-z0-9]{3,6})\/?$/i);
+  if (m) return enter(m[1].toLowerCase());
+  document.title = 'typd'; show('home');
+}
+addEventListener('popstate', route);
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (!g) return;
+  const to = g.dataset.go;
+  if (location.pathname !== '/') try { history.pushState(0, '', '/'); } catch {}
+  if (to === 'open') openForm('', '', false, false); else { note('#cmsg'); show(to); }
+  (to === 'create' ? $('#cid') : to === 'open' ? $('#oid') : document.body).focus?.();
+});
+
+async function enter(id) {
+  S.id = id;
+  const [, info] = await api('pad/' + id);
+  S.protected = !!info.protected;
+  if (!info.exists) return openForm(id, 'No pad with this ID. Check it, or create the pad from the start page.', true, false);
+  const pw = sessionStorage.getItem('pw:' + id);
+  if (info.protected && pw === null) return openForm(id, 'This pad is password protected.', false, true);
+  connect(pw || '');
+}
+function openForm(id, msg, err, needPw) {
+  show('open'); S.id = id || S.id;
+  $('#oid').value = id; $('#opw').value = '';
+  $('#pwRow').hidden = !needPw; $('#obtn').textContent = needPw ? 'Open pad' : 'Continue';
+  note('#omsg', msg, err);
+  (needPw ? $('#opw') : $('#oid')).focus();
+}
+
+/* ---------- forms ---------- */
+const ALPHA = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const roll = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => ALPHA[b % 36]).join('');
+$('#cid').addEventListener('input', () => { $('#dup').hidden = true; });
+for (const el of [$('#cid'), $('#oid')]) el.addEventListener('input', () => { el.value = clean(el.value); });
+
+$('#dice').onclick = async e => {
+  const b = e.currentTarget; b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll');
+  for (let i = 0; i < 6; i++) {
+    const id = roll(), [st, info] = await api('pad/' + id);
+    if (!st) return note('#cmsg', OFFLINE, true);
+    if (!info.exists) { $('#cid').value = id; return note('#cmsg', 'Random ID picked. It is free.'); }
+  }
+  note('#cmsg', 'Could not find a free ID. Try again.', true);
+};
+
+$('#createForm').onsubmit = async e => {
+  e.preventDefault(); $('#dup').hidden = true;
+  const id = clean($('#cid').value), password = $('#cpw').value;
+  if (id.length < 3) return note('#cmsg', 'Pad ID needs 3 to 6 letters or numbers.', true);
+  const [st] = await api('create', { method: 'POST', body: JSON.stringify({ id, password }) });
+  if (!st) return note('#cmsg', OFFLINE, true);
+  if (st === 409) { note('#cmsg', `A pad with the ID "${id}" already exists.`, true); $('#dup').hidden = false; return; }
+  if (st !== 200) return note('#cmsg', 'Could not create the pad. Try again.', true);
+  sessionStorage.setItem('pw:' + id, password);
+  $('#cpw').value = ''; nav('/p/' + id);
+};
+
+$('#dupBtn').onclick = async () => {
+  const id = clean($('#cid').value);
+  const [st, info] = await api('pad/' + id);
+  if (!st) return note('#cmsg', OFFLINE, true);
+  if (!info.exists) { $('#dup').hidden = true; return note('#cmsg', 'That pad no longer exists. You can create it now.'); }
+  if (info.protected) return openForm(id, 'This pad is password protected.', false, true);
+  sessionStorage.setItem('pw:' + id, ''); nav('/p/' + id);
+};
+
+$('#openForm').onsubmit = async e => {
+  e.preventDefault();
+  const id = clean($('#oid').value);
+  if (id.length < 3) return note('#omsg', 'Pad ID needs 3 to 6 letters or numbers.', true);
+  const [st, info] = await api('pad/' + id);
+  if (!st) return note('#omsg', OFFLINE, true);
+  if (!info.exists) return note('#omsg', 'No pad with this ID.', true);
+  if (info.protected && $('#pwRow').hidden) return openForm(id, 'This pad is password protected.', false, true);
+  sessionStorage.setItem('pw:' + id, info.protected ? $('#opw').value : '');
+  nav('/p/' + id);
+};
+
+/* ---------- delete ---------- */
+$('#delBtn').onclick = () => {
+  const i = $('#delIn');
+  i.type = S.protected ? 'password' : 'text'; i.value = ''; i.placeholder = S.protected ? 'Password' : S.id;
+  $('#delText').textContent = S.protected
+    ? 'This permanently deletes the pad and its text for everyone. Enter the pad password to confirm.'
+    : `This permanently deletes the pad and its text for everyone. Type the pad ID (${S.id}) to confirm.`;
+  note('#delMsg'); $('#del').showModal(); i.focus();
+};
+$('#delNo').onclick = () => $('#del').close();
+$('#delForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = $('#delIn').value;
+  if (!S.protected && v.trim().toLowerCase() !== S.id) return note('#delMsg', 'That does not match the pad ID.', true);
+  const [st, r] = await api('pad/' + S.id, { method: 'DELETE', body: JSON.stringify(S.protected ? { password: v } : { confirm: v }) });
+  if (!st) return note('#delMsg', OFFLINE, true);
+  if (st === 200) { const id = S.id; sessionStorage.removeItem('pw:' + id); nav('/'); return toast(`Pad "${id}" deleted`); }
+  note('#delMsg', r.error === 'locked' ? 'Too many wrong passwords. Try again in 30 seconds.' : r.error === 'password' ? 'Wrong password.' : 'Could not delete the pad.', true);
+};
+
+/* ---------- share + export ---------- */
+$('#leave').onclick = () => nav('/');
+$('#share').onclick = async () => {
+  try { await navigator.clipboard.writeText(location.href); toast('Link copied'); }
+  catch { prompt('Copy this link', location.href); }
+};
+function save(blob, name) {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('#txt').onclick = () => save(new Blob([ta.value], { type: 'text/plain;charset=utf-8' }), S.id + '.txt');
+$('#docx').onclick = () => save(makeDocx(ta.value), S.id + '.docx');
+
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = u => { let c = -1; for (const b of u) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (~c) >>> 0; };
+function zip(files) {          // stored (uncompressed) zip, enough for a .docx
+  const enc = new TextEncoder(), out = [], cd = []; let off = 0;
+  for (const f of files) {
+    const n = enc.encode(f.name), d = enc.encode(f.data), c = crc32(d);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint16(12, 0x21, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true);
+    h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
+    const e = new DataView(new ArrayBuffer(46));
+    e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true);
+    e.setUint16(14, 0x21, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true);
+    e.setUint32(24, d.length, true); e.setUint16(28, n.length, true); e.setUint32(42, off, true);
+    out.push(new Uint8Array(h.buffer), n, d); cd.push(new Uint8Array(e.buffer), n);
+    off += 30 + n.length + d.length;
+  }
+  const size = cd.reduce((s, x) => s + x.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, size, true); end.setUint32(16, off, true);
+  return new Blob([...out, ...cd, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+function makeDocx(text) {
+  const esc = s => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const paras = text.split(/\r?\n/).map(l =>
+    `<w:p><w:r><w:t xml:space="preserve">${esc(l).replace(/\t/g, '</w:t><w:tab/><w:t xml:space="preserve">')}</w:t></w:r></w:p>`).join('');
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zip([
+    { name: '[Content_Types].xml', data: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>' },
+    { name: '_rels/.rels', data: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
+    { name: 'word/document.xml', data: X + `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paras}</w:body></w:document>` },
+  ]);
+}
+
+if (location.protocol === 'file:') { $('#fileWarn').textContent = OFFLINE; $('#fileWarn').hidden = false; }
+route();
+</script>
+</body>
+</html>
