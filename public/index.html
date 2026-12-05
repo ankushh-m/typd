@@ -45,6 +45,12 @@ input[type=text],input[type=password]{width:100%;height:40px;padding:0 10px;bord
 .bar .st{font-size:13px;display:flex;align-items:center;gap:6px;opacity:.9}
 .dot{width:8px;height:8px;border-radius:50%;background:#e8b923}.live .dot{background:#4ade80}
 .bar .btn{border-color:#fff6b8;color:#fff6b8}.bar .btn:hover{background:#fff6b822}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:calc(100% + 6px);min-width:120px;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:3px;box-shadow:0 8px 20px -8px #0006;z-index:5;overflow:hidden}
+.menu-list button{background:none;border:0;text-align:left;padding:8px 14px;cursor:pointer;font:500 14px var(--mono)}
+.menu-list button:hover{background:#1b27331a}
+.x{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:3px;background:none;color:#fff6b8;cursor:pointer}
+.x:hover{background:#fff6b822}
 #ta{flex:1;width:100%;border:0;resize:none;margin:0;padding:6px 20px 40vh 76px;outline:0;background-color:var(--paper);color:var(--ink);
  font:16px/32px var(--mono);tab-size:4;
  background-image:linear-gradient(90deg,transparent 54px,var(--margin) 54px 55px,transparent 55px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);
@@ -104,10 +110,15 @@ dialog h2{font-size:24px;line-height:48px}
     <span class="id" id="padId"></span>
     <span class="st" id="st"><i class="dot"></i><span id="stTxt">Connecting…</span></span>
     <button class="btn sm" id="share">Copy link</button>
-    <button class="btn sm" id="txt">Export .txt</button>
-    <button class="btn sm" id="docx">Export .docx</button>
-    <button class="btn sm" id="leave">Close pad</button>
+    <div class="menu">
+      <button class="btn sm" id="expBtn" aria-haspopup="menu" aria-expanded="false">Export &#9662;</button>
+      <div class="menu-list" id="expList" role="menu" hidden>
+        <button role="menuitem" id="txt">.txt</button>
+        <button role="menuitem" id="docx">.docx</button>
+      </div>
+    </div>
     <button class="btn sm" id="delBtn">Delete pad</button>
+    <button class="x" id="leave" aria-label="Close pad" title="Close pad"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </header>
   <textarea id="ta" spellcheck="false" maxlength="200000" aria-label="Pad text" readonly></textarea>
 </section>
@@ -311,6 +322,10 @@ function save(blob, name) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+const setMenu = open => { $('#expList').hidden = !open; $('#expBtn').setAttribute('aria-expanded', open); };
+$('#expBtn').onclick = e => { e.stopPropagation(); setMenu($('#expList').hidden); };
+document.addEventListener('click', () => setMenu(false));
+addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 $('#txt').onclick = () => save(new Blob([ta.value], { type: 'text/plain;charset=utf-8' }), S.id + '.txt');
 $('#docx').onclick = () => save(makeDocx(ta.value), S.id + '.docx');
 
