@@ -27,16 +27,13 @@ p{margin:0}.sub{color:var(--soft)}
 label{display:block;font-weight:600}
 .row{display:flex;gap:8px;align-items:center}
 input[type=text],input[type=password]{width:100%;height:40px;padding:0 10px;border:1.5px solid var(--ink);border-radius:3px;background:#fffdf0;font-family:var(--mono);font-size:17px}
-#cid,#oid{text-transform:lowercase;letter-spacing:.14em}
+#cid,#oid{letter-spacing:.14em}
 .btn{height:40px;padding:0 18px;border:1.5px solid var(--ink);border-radius:3px;background:transparent;cursor:pointer;font-weight:600;white-space:nowrap}
 .btn:hover{background:#1b27331a}
 .btn.pri{background:var(--ink);color:#fff6b8}.btn.pri:hover{background:#2f4152}
 .btn.sm{height:32px;padding:0 12px;font-size:14px}
 .stack{display:flex;flex-direction:column;gap:0}
 .stack .btn{margin-top:8px;text-align:left}
-.dice{width:40px;padding:0;display:grid;place-items:center;flex:none}
-.dice svg{width:22px;height:22px;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
-.dice.roll svg{transform:rotate(360deg) scale(1.1)}
 .note{min-height:32px;color:var(--soft);font-size:14px}
 .note.err{color:#b3261e;font-weight:600}
 .back{background:none;border:0;padding:0;color:var(--soft);cursor:pointer;text-decoration:underline;line-height:32px}
@@ -79,12 +76,7 @@ dialog h2{font-size:24px;line-height:48px}
   <h2>Create a pad</h2>
   <form id="createForm" autocomplete="off">
     <label for="cid">Pad ID</label>
-    <div class="row">
-      <input id="cid" type="text" maxlength="6" spellcheck="false" autocapitalize="off" placeholder="3–6 letters or numbers" aria-describedby="cmsg">
-      <button type="button" class="btn dice" id="dice" title="Pick a random ID" aria-label="Pick a random ID">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
-      </button>
-    </div>
+    <input id="cid" type="text" maxlength="6" spellcheck="false" autocapitalize="off" aria-describedby="cmsg">
     <label for="cpw">Password <span class="sub" style="font-weight:400">(optional)</span></label>
     <input id="cpw" type="password" maxlength="100" autocomplete="new-password">
     <p class="note" id="cmsg" role="status"></p>
@@ -97,7 +89,7 @@ dialog h2{font-size:24px;line-height:48px}
   <h2>Open a pad</h2>
   <form id="openForm" autocomplete="off">
     <label for="oid">Pad ID</label>
-    <input id="oid" type="text" maxlength="6" spellcheck="false" autocapitalize="off" placeholder="e.g. a1b2c3">
+    <input id="oid" type="text" maxlength="6" spellcheck="false" autocapitalize="off">
     <div id="pwRow" hidden>
       <label for="opw">Password</label>
       <input id="opw" type="password" maxlength="100" autocomplete="current-password">
@@ -119,6 +111,7 @@ dialog h2{font-size:24px;line-height:48px}
   </header>
   <textarea id="ta" spellcheck="false" maxlength="200000" aria-label="Pad text" readonly></textarea>
 </section>
+
 <dialog id="del">
   <form id="delForm" autocomplete="off">
     <h2>Delete this pad?</h2>
@@ -133,7 +126,7 @@ dialog h2{font-size:24px;line-height:48px}
 <script>
 const $ = s => document.querySelector(s), ta = $('#ta');
 const S = { protected: false, id: '', ws: null, ready: false, text: '', v: 0, inflight: null, retry: 0 };
-const clean = s => s.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+const clean = s => s.replace(/[^A-Za-z0-9]/g, '').slice(0, 6);
 const api = async (p, o) => { try { const r = await fetch('/api/' + p, o); return [r.status, await r.json().catch(() => ({}))]; } catch { return [0, {}]; } };
 const OFFLINE = 'Cannot reach the typd server. Open typd from its web address (http://localhost:8787 when running locally), not by double-clicking the HTML file.';
 const show = v => { for (const x of ['home', 'create', 'open', 'pad']) $('#' + x).hidden = x !== v; };
@@ -222,7 +215,7 @@ const nav = p => { try { history.pushState(0, '', p); } catch {} route(); };
 function route() {
   drop(); if ($('#del').open) $('#del').close();
   const m = location.pathname.match(/^\/p\/([a-z0-9]{3,6})\/?$/i);
-  if (m) return enter(m[1].toLowerCase());
+  if (m) return enter(m[1]);
   document.title = 'typd'; show('home');
 }
 addEventListener('popstate', route);
@@ -252,20 +245,8 @@ function openForm(id, msg, err, needPw) {
 }
 
 /* ---------- forms ---------- */
-const ALPHA = 'abcdefghijklmnopqrstuvwxyz0123456789';
-const roll = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => ALPHA[b % 36]).join('');
 $('#cid').addEventListener('input', () => { $('#dup').hidden = true; });
 for (const el of [$('#cid'), $('#oid')]) el.addEventListener('input', () => { el.value = clean(el.value); });
-
-$('#dice').onclick = async e => {
-  const b = e.currentTarget; b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll');
-  for (let i = 0; i < 6; i++) {
-    const id = roll(), [st, info] = await api('pad/' + id);
-    if (!st) return note('#cmsg', OFFLINE, true);
-    if (!info.exists) { $('#cid').value = id; return note('#cmsg', 'Random ID picked. It is free.'); }
-  }
-  note('#cmsg', 'Could not find a free ID. Try again.', true);
-};
 
 $('#createForm').onsubmit = async e => {
   e.preventDefault(); $('#dup').hidden = true;
@@ -313,7 +294,7 @@ $('#delNo').onclick = () => $('#del').close();
 $('#delForm').onsubmit = async e => {
   e.preventDefault();
   const v = $('#delIn').value;
-  if (!S.protected && v.trim().toLowerCase() !== S.id) return note('#delMsg', 'That does not match the pad ID.', true);
+  if (!S.protected && v.trim() !== S.id) return note('#delMsg', 'That does not match the pad ID.', true);
   const [st, r] = await api('pad/' + S.id, { method: 'DELETE', body: JSON.stringify(S.protected ? { password: v } : { confirm: v }) });
   if (!st) return note('#delMsg', OFFLINE, true);
   if (st === 200) { const id = S.id; sessionStorage.removeItem('pw:' + id); nav('/'); return toast(`Pad "${id}" deleted`); }
